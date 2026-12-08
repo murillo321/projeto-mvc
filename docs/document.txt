@@ -1,0 +1,390 @@
+##ideia para o sistema
+
+###ADM
+
+adicionar contas de ADM
+alterar todas as cores do sistema (paletas prontas e pré definidas)
+personalizar banners da página principal e outras páginas
+definir imagens de destaque (como imagens para promoções)
+configurar o nome da Loja e Configurações dos usuários
+personalizar favicon
+adicionar uma logo
+publicar e gerenciar todas as informações dos produtos
+gerenciar suporte direto na plataforma
+gerenciar pedidos
+realizar devoluções de pedidos
+analisar status dos pedidos
+ver e editar todos os usuários
+criar categorias de produtos
+controle de estoque
+notificações para compras feitas no sistema
+gerenciamento de prazos de entrega
+configurar métodos de envio, prazos, transportadoras e preços de frete
+gerenciar cupons, promoções e campanhas
+
+dashboard principal mostrando: 
+	total de vendas no período (colocar total de lucro e total gasto)
+	quantidade de pedidos realizados
+	total de clientes cadastrados
+	valor médio por pedido
+	pedidos pendentes 
+	gráfico mostrando a evolução de vendas (filtros de tempo [7 dias, 30 dias, 3 meses, um ano] e outros filtros como faturamento, quantidade de vendas.)
+	pedidos recentes
+	categorias mais vendidas
+
+personalizar termos de uso e políticas de privacidade.
+informações de contato (instagram, whatsapp, facebook, e-mail)
+horário de funcionamento
+
+
+
+
+###Users
+
+criar conta
+excluir conta
+realizar login e logout
+recuperação de senha
+alterar senha
+alterar informações pessoais
+"Perfil" com:
+	informações pessoais
+	endereços cadastrados
+	compras feitas
+	opiniões feitas 
+	carrinho
+navegação e descoberta de produtos.
+acesso às páginas:
+	home
+	produtos
+	categorias
+	perfil
+	carrinho
+	notificações
+	suporte
+	login
+	logup
+	visão do produto
+	página de promoções
+
+
+
+
+comandos sql
+
+create table users (
+id_user bigint primary key auto_increment,
+name varchar(255),
+password varchar(255),
+phone varchar(20) null,
+is_adm boolean default false,
+is_active boolean,
+created_at timestamp default current_timestamp,
+deleted_at timestamp null default null
+);
+
+CREATE TABLE addresses (
+    id_address BIGINT PRIMARY KEY AUTO_INCREMENT,
+    id_user BIGINT,
+    cep VARCHAR(8),
+    street VARCHAR(255),
+    number VARCHAR(30),
+    address_line_2 VARCHAR(100) NULL,
+    neighborhood VARCHAR(200),
+    city VARCHAR(150),
+    state CHAR(2),
+    is_primary BOOL
+);
+
+create table password_reset (
+id_reset bigint PRIMARY KEY AUTO_INCREMENT,
+user_id bigint,
+token_hash varchar(255),
+expires_at datetime,
+used_at timestamp null default null
+);
+
+create table products (
+id_product bigint primary key auto_increment,
+name varchar(255),
+description text,
+slug varchar(200) unique,
+is_active boolean,
+create_at timestamp default current_timestamp
+);
+
+create table categories (
+id_categorie bigint primary key auto_increment,
+name varchar(100),
+slug varchar(120) unique,
+description text null
+);
+
+create table product_categories (
+id_product_categories bigint primary key auto_increment,
+id_product bigint,
+id_category bigint
+);
+
+create table product_images (
+id bigint primary key auto_increment,
+id_product bigint,
+path varchar(255),
+alt_text varchar(255) null,
+sort_order int unsigned,
+is_featured boolean
+);
+
+create table cart_itens (
+id_cart_itens bigint unsigned primary key auto_increment,
+id_user bigint,
+id_variant bigint,
+quantity int unsigned
+);
+
+create table orders (
+id_order bigint auto_increment primary key,
+id_user bigint,
+id_coupon bigint null,
+status varchar(30),
+subtotal decimal(12,2),
+discount decimal(12,2),
+shipping_cost decimal(12,2),
+total decimal(12,2),
+address_snapshot json,
+created_at timestamp default current_timestamp
+);
+
+create table order_items (
+id_order_item bigint primary key auto_increment,
+id_order bigint,
+id_variant bigint,
+product_name varchar(255),
+sku_snapshot varchar(90),
+attributes_snapshot json,
+quantity int unsigned,
+unit_price decimal(12,2),
+unit_cost decimal(12,2)
+);
+
+create table payments (
+id_payment bigint primary key auto_increment,
+id_order bigint,
+method varchar(40),
+status varchar(30),
+amount decimal(12,2),
+external_reference varchar(150) null,
+created_at timestamp default current_timestamp,
+paid_at timestamp default current_timestamp
+);
+
+create table returns (
+id_return bigint primary key auto_increment,
+id_order_item bigint,
+quantity int,
+reason text,
+status varchar(30),
+created_at timestamp default current_timestamp,
+refounded_amount decimal(12,2)
+);
+
+create table carries (
+id_carrie bigint primary key auto_increment,
+name varchar(150),
+contact varchar(150) null,
+is_active boolean
+);
+
+create table shipping_methods(
+id_shipping_methods bigint primary key auto_increment,
+id_carrie bigint,
+name varchar(255),
+price decimal(12,2),
+delivery_days int,
+is_active boolean
+);
+
+create table shipments (
+id_shipment bigint primary key auto_increment,
+id_order bigint,
+id_shipping_methods bigint,
+id_carrie bigint null,
+tracking_code varchar(100) null,
+status varchar(30),
+cost decimal(12,2),
+estimated_delivery_date date null,
+shipped_at timestamp null default null,
+delivered_at timestamp null default null
+);
+
+create table coupons (
+id_coupon bigint primary key auto_increment,
+code varchar(50) unique,
+type varchar(20),
+value decimal(12,2),
+starts_at datetime,
+ends_at datetime,
+usage_limit int unsigned null,
+is_active boolean
+);
+
+create table promotions (
+id_promotion bigint primary key auto_increment,
+name varchar(150),
+type varchar(50),
+value decimal(12,2),
+starts_at datetime,
+ends_at datetime,
+is_active boolean
+);
+
+create table promotion_products (
+id_promotion_products bigint primary key auto_increment,
+id_promotion bigint,
+id_product bigint
+);
+
+create table reviews (
+id_review bigint primary key auto_increment,
+id_user bigint,
+id_product bigint,
+rating tinyint unsigned,
+comment text null,
+status varchar(20),
+created_at timestamp default current_timestamp
+);
+
+create table review_images (
+id_review_image bigint auto_increment primary key,
+id_review bigint,
+path varchar(255),
+sort_order int unsigned
+);
+
+create table notifications (
+id_notification bigint primary key auto_increment,
+id_user bigint,
+title varchar(150),
+message text,
+read_at timestamp null default null,
+created_at timestamp default current_timestamp
+);
+
+create table support_tickets (
+id_support_tickets bigint primary key auto_increment,
+id_user bigint,
+subject varchar(150),
+status varchar(30),
+created_at timestamp default current_timestamp,
+closed_at timestamp null default null
+);
+
+create table support_messages (
+id_support_messages bigint auto_increment primary key,
+id_support_ticket bigint,
+content text,
+created_at timestamp default current_timestamp
+);
+
+
+
+
+
+
+create table color_palettes (
+id_color_palette bigint primary key auto_increment,
+name varchar(100),
+primary_color char(7),
+second_color char(7),
+background_color char(7),
+text_color char(7),
+accent_color char(7),
+surface_color char(7)
+);
+
+create table store (
+id_store bigint primary key auto_increment,
+id_color_palette bigint,
+name varchar(255),
+logo_horizontal_light varchar(255),
+logo_horizontal_dark varchar(255),
+logo_vertical_light varchar(255),
+logo_vertical_dark varchar(255),
+favicon varchar(255)
+);
+
+CREATE TABLE banners (
+    id_banner BIGINT PRIMARY KEY AUTO_INCREMENT,
+    id_store BIGINT,
+    image VARCHAR(255),
+    page VARCHAR(255),
+    type VARCHAR(100),
+    link VARCHAR(255) NULL,
+    alt_text VARCHAR(150) NULL,
+    sort_order INT,
+    is_active BOOLEAN
+);
+
+CREATE TABLE contacts (
+    id_contact BIGINT PRIMARY KEY AUTO_INCREMENT,
+    id_store BIGINT,
+    type VARCHAR(30),
+    value VARCHAR(255)
+);
+
+CREATE TABLE business_hours (
+    id_business_hour BIGINT PRIMARY KEY AUTO_INCREMENT,
+    id_store BIGINT,
+    day_of_week TINYINT UNSIGNED,
+    opens_at TIME,
+    closes_at TIME
+);
+
+
+CREATE TABLE IF NOT EXISTS product_variants (id_variant BIGINT PRIMARY KEY AUTO_INCREMENT, id_product BIGINT, sku VARCHAR(90), attributes JSON, price DECIMAL(12,2), cost DECIMAL(12,2), stock_quantity INT UNSIGNED, is_active BOOLEAN);
+
+ALTER TABLE users ADD COLUMN email VARCHAR(254) AFTER name, ADD UNIQUE (email);
+
+ALTER TABLE addresses ADD FOREIGN KEY (id_user) REFERENCES users(id_user);
+
+ALTER TABLE password_reset ADD FOREIGN KEY (user_id) REFERENCES users(id_user), ADD UNIQUE (token_hash);
+
+ALTER TABLE product_categories ADD FOREIGN KEY (id_product) REFERENCES products(id_product), ADD FOREIGN KEY (id_category) REFERENCES categories(id_categorie), ADD UNIQUE (id_product, id_category);
+
+ALTER TABLE product_images ADD FOREIGN KEY (id_product) REFERENCES products(id_product);
+
+ALTER TABLE product_variants ADD FOREIGN KEY (id_product) REFERENCES products(id_product), ADD UNIQUE (sku);
+
+ALTER TABLE cart_itens ADD FOREIGN KEY (id_user) REFERENCES users(id_user), ADD FOREIGN KEY (id_variant) REFERENCES product_variants(id_variant), ADD UNIQUE (id_user, id_variant);
+
+ALTER TABLE orders ADD FOREIGN KEY (id_user) REFERENCES users(id_user), ADD FOREIGN KEY (id_coupon) REFERENCES coupons(id_coupon);
+
+ALTER TABLE order_items ADD FOREIGN KEY (id_order) REFERENCES orders(id_order), ADD FOREIGN KEY (id_variant) REFERENCES product_variants(id_variant);
+
+ALTER TABLE payments ADD FOREIGN KEY (id_order) REFERENCES orders(id_order), MODIFY COLUMN paid_at TIMESTAMP NULL DEFAULT NULL;
+
+ALTER TABLE returns ADD FOREIGN KEY (id_order_item) REFERENCES order_items(id_order_item);
+
+ALTER TABLE shipping_methods ADD FOREIGN KEY (id_carrie) REFERENCES carries(id_carrie);
+
+ALTER TABLE shipments ADD FOREIGN KEY (id_order) REFERENCES orders(id_order), ADD FOREIGN KEY (id_shipping_methods) REFERENCES shipping_methods(id_shipping_methods), ADD FOREIGN KEY (id_carrie) REFERENCES carries(id_carrie);
+
+ALTER TABLE promotion_products ADD FOREIGN KEY (id_promotion) REFERENCES promotions(id_promotion), ADD FOREIGN KEY (id_product) REFERENCES products(id_product), ADD UNIQUE (id_promotion, id_product);
+
+ALTER TABLE reviews ADD FOREIGN KEY (id_user) REFERENCES users(id_user), ADD FOREIGN KEY (id_product) REFERENCES products(id_product), ADD UNIQUE (id_user, id_product);
+
+ALTER TABLE review_images ADD FOREIGN KEY (id_review) REFERENCES reviews(id_review);
+
+ALTER TABLE notifications ADD FOREIGN KEY (id_user) REFERENCES users(id_user);
+
+ALTER TABLE support_tickets ADD FOREIGN KEY (id_user) REFERENCES users(id_user);
+
+ALTER TABLE support_messages ADD COLUMN id_author BIGINT AFTER id_support_ticket, ADD FOREIGN KEY (id_author) REFERENCES users(id_user), ADD FOREIGN KEY (id_support_ticket) REFERENCES support_tickets(id_support_tickets);
+
+ALTER TABLE store ADD FOREIGN KEY (id_color_palette) REFERENCES color_palettes(id_color_palette), ADD COLUMN terms_of_use LONGTEXT NULL, ADD COLUMN privacy_policy LONGTEXT NULL;
+
+ALTER TABLE banners ADD FOREIGN KEY (id_store) REFERENCES store(id_store);
+
+ALTER TABLE contacts ADD FOREIGN KEY (id_store) REFERENCES store(id_store);
+
+ALTER TABLE business_hours ADD FOREIGN KEY (id_store) REFERENCES store(id_store);
